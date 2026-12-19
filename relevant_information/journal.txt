@@ -1,0 +1,29 @@
+28.5.26 - Configuring CMakeLists.txt for JUCE and CLion IDE. Builds sucessfully.
+29.5.26 - Taking a look at source files, trying to understand the idea behind the code.
+25.6.26 - Build simple EQ plugin, refactoring the code into separate classes for an actual guitar amp model. Making LTSpice simulation based on the amp schematics to determine in which frequency range tone controls operate.
+26.6.26 - Create potentiometer from two resistors in LTSpice. Started to organise the project into separate classes.
+27.6.26 - Debugging and working on LTspice simulation of tone stack.
+28.6.26 - LTspice simulation of tone stack seems to work. Learning how to import it to python.
+30.6.26 - Corrected the bug by flipping values of bottom and top resistors in potentiometer. Ran ac sweeps for Treble and Bass controls. Trying to install ltspice library for python.
+1.7.26 - After debugging an issue with import PyLTspice library into Python, sucessfully used it in example code provided in library's README.md file. Researched about transfer functions, FRFs, poles, zeros and gain.
+2.7.26 - Wrote code for finding transfer function from LTspice simulations and plotting it to compare with the simulation.
+3.7.26 - Researching about different methods of finding coefficients for bilinear transform
+4.7.26 - Decided to derive KVL equations from the circuit, solving matrices etc. Reading about this method on ampbooks.com. 
+5.7.26 - Learning and recaping Kirchoff's Laws and circuit analysis.
+7.7.26 - Writing Kirchoff's Voltage Law equations of my amplifier's tone stack circuit.
+8.7.26 - Grouping equations into matrices on paper and then in Python using Sympy. Failed to calculate the result (error: system is inconsistent)
+9.7.26 - Installing and learning to use Wolfram Mathematica.
+10.7.26 - Learning Mathematica and it's syntax. Replacing symbols with actual values of resistors and capacitors.
+11.7.26 - Successfully calculated Z_inverse however Vout*Z_inv_Vin returns 0. Trying to debug it
+12.7.26 - Found a bug in Vout vector calculation. Corrected it.
+13.7.26 - Debugging incorrect calculation result.
+16.7.26 - Re-calculated KVL equations using mesh method and found few bugs: extra R1 value in the first loop, wrong sign of Z1 in one of the loops and wrong syntax in Mathematica (resistor values were i.e 47 * 000 Ohm).Corrected all the bugs. Got a non zero result for H(s).
+17.7.26 - Plotted the transfer function with bode plot and compared with LTSpice simulation: the plots didn't match at all
+18.7.26 - Trying to debug the transfer function and the plot. Double-checking the code, the circuit and equations.
+19.7.26 - Found another bug: both Z1/Z2 and top/bottom bass pot resistors were kept, however Z value is Capacitors C1/C2 in parallel with resistor bass_top and bass_botom respesctively. Deleted the resistors and redrew simplified circuit.
+20.7.26 - Plots still don't match. Trying to debug it.
+22.7.26 - registered at electronics.stackexchange.com and asked why plots don't match. Got a detailed answer with calculated transfer function from an experienced user. Compared his results with LTSPice simulation, plots didn't match.
+23.7.26 - After almost a month of working on the transfer function decided to move on with the results obtained from stackexchange user and began planning on how to use b0-b4 and a0-a4 coefficients for the plugin.
+24.7.26 - Decided to make C++ calculate them at runtime, bass and treble representing position of tone control knobs, whenever they change C++ recalculates entire function. Importing coefficients from Mathematica into C++ code and making separate function for returning each coefficient.
+25.7.26 - Realized that bilinear transform should be used in order to get discrete coefficients. Deciding on how to implement it.
+28.7.26 - Importing the coefficient expressions into Python. First, used scipy.bilinear and got an error. Reading SymPy documentation about bilinear transform function. Implementing it using SymPy, the result was relatively compact expression. Trying to then substitute treble and bass with hardcoded values and compare against scipy.bilinear, latter throws an error.

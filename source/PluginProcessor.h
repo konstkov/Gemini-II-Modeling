@@ -4,6 +4,8 @@
 #include <juce_dsp/juce_dsp.h>
 #include <cmath>
 
+#include "../ampeg_model/ToneStack.h"
+
 enum Slope
 {
     Slope_12,
@@ -18,28 +20,14 @@ struct ChainSettings
     float lowCutFreq { 0 }, highCutFreq { 0 };
     Slope lowCutSlope { Slope_12 }, highCutSlope { Slope_12 };
     float volume { 0 };
+    float bass{ 0 }, treble { 0 };
 };
 
 ChainSettings getChainSettings (juce::AudioProcessorValueTreeState &apvts);
 
 //==============================================================================
 
-// class Distortion : public juce::AudioProcessor
-// {
-// public:
-//
-//     Distortion()
-//     {
-//
-//     }
-//
-// private:
-//
-//     juce::dsp::ProcessorChain<juce::dsp::Gain<float>, juce::dsp::WaveShaper<float>,
-//     juce::dsp::Gain<float>> processorChain; // [1]
-// };
-
-class AudioPluginAudioProcessor final : public juce::AudioProcessor
+class AudioPluginAudioProcessor : public juce::AudioProcessor
 {
 public:
 
@@ -55,6 +43,7 @@ public:
     //     auto& postGain = processorChain.template get<postGainIndex>(); // [7]
     //     postGain.setGainDecibels (-20.0f); // [8]
     // }
+    AudioPluginAudioProcessor();
     ~AudioPluginAudioProcessor() override;
 
     //==============================================================================
@@ -89,20 +78,22 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::AudioProcessorValueTreeState apvts {*this, nullptr, "Parameters", createParameterLayout()};
 
 private:
 
-    using Filter = juce::dsp::IIR::Filter<float>;
-
-    using CutFilter = juce::dsp::ProcessorChain<Filter, Filter, Filter, Filter>;
-
-    using MonoChain = juce::dsp::ProcessorChain<CutFilter, Filter, CutFilter>;
-
-    using Coefficients = Filter::CoefficientsPtr;
-
-    MonoChain leftChain, rightChain;
+    // using Filter = juce::dsp::IIR::Filter<float>;
+    //
+    // using CutFilter = juce::dsp::ProcessorChain<Filter, Filter, Filter, Filter>;
+    //
+    // using MonoChain = juce::dsp::ProcessorChain<CutFilter, Filter, CutFilter>;
+    //
+    // using Coefficients = Filter::CoefficientsPtr;
+    //
+    // MonoChain leftChain, rightChain;
 
     enum {
         preGainIndex, // [2]
@@ -117,52 +108,54 @@ private:
         HighCut
     };
 
-    void updatePeakFilter(const ChainSettings & chainSettings);
-
-    static void updateCoefficients(Coefficients & old, const Coefficients & replacements);
-
-    template<int Index, typename ChainType, typename CoefficientType>
-    void update(ChainType& chain, const CoefficientType& coefficients)
-    {
-        updateCoefficients(chain.template get<Index>().coefficients, coefficients[Index]);
-        chain.template setBypassed<Index>(false);
-    }
-
-    template<typename ChainType, typename CoefficientType>
-    void updateCutFilter(ChainType& leftLowCut,
-                     const CoefficientType& cutCoefficients,
-                     const Slope& lowCutSlope)
-    {
-        leftLowCut.template setBypassed<0>(true);
-        leftLowCut.template setBypassed<1>(true);
-        leftLowCut.template setBypassed<2>(true);
-        leftLowCut.template setBypassed<3>(true);
-
-        switch (lowCutSlope)
-        {
-            case Slope_48:
-            {
-                update<3>(leftLowCut, cutCoefficients);
-            }
-            case Slope_36:
-            {
-                update<2>(leftLowCut, cutCoefficients);
-            }
-            case Slope_24:
-            {
-                update<1>(leftLowCut, cutCoefficients);
-            }
-            case Slope_12:
-            {
-                update<0>(leftLowCut, cutCoefficients);
-            }
-        }
-    }
+    // void updatePeakFilter(const ChainSettings & chainSettings);
+    //
+    // static void updateCoefficients(Coefficients & old, const Coefficients & replacements);
+    //
+    // template<int Index, typename ChainType, typename CoefficientType>
+    // void update(ChainType& chain, const CoefficientType& coefficients)
+    // {
+    //     updateCoefficients(chain.template get<Index>().coefficients, coefficients[Index]);
+    //     chain.template setBypassed<Index>(false);
+    // }
+    //
+    // template<typename ChainType, typename CoefficientType>
+    // void updateCutFilter(ChainType& leftLowCut,
+    //                  const CoefficientType& cutCoefficients,
+    //                  const Slope& lowCutSlope)
+    // {
+    //     leftLowCut.template setBypassed<0>(true);
+    //     leftLowCut.template setBypassed<1>(true);
+    //     leftLowCut.template setBypassed<2>(true);
+    //     leftLowCut.template setBypassed<3>(true);
+    //
+    //     switch (lowCutSlope)
+    //     {
+    //         case Slope_48:
+    //         {
+    //             update<3>(leftLowCut, cutCoefficients);
+    //         }
+    //         case Slope_36:
+    //         {
+    //             update<2>(leftLowCut, cutCoefficients);
+    //         }
+    //         case Slope_24:
+    //         {
+    //             update<1>(leftLowCut, cutCoefficients);
+    //         }
+    //         case Slope_12:
+    //         {
+    //             update<0>(leftLowCut, cutCoefficients);
+    //         }
+    //     }
+    // }
 
     void updateLowCutFilters(const ChainSettings& chainSettings);
     void updateHighCutFilters(const ChainSettings& chainSettings);
 
     void updateFilters();
+
+    ToneStack toneStack;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor);

@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 4.0.0)
 
 set (PROJECT_NAME "gemini-ii-modeling")
 set (COMPANY_NAME "KonstantinKovalev")
-set (CURRENT_VERSION "0.0.1")
+set (CURRENT_VERSION "0.0.2")
 set (PRODUCT_NAME "gemini-ii-modeling")
 set (FORMATS Standalone AU VST3)
 
@@ -84,10 +84,11 @@ PRODUCT_NAME "GeminiIIModeling"         # The name of the final executable, whic
 
 target_sources(gemini-ii-modeling
     PRIVATE
+        ampeg_model/AmpegModel.cpp
+        ampeg_model/ToneStack.cpp
+        ampeg_model/Preamp.cpp
         source/PluginEditor.cpp
         source/PluginProcessor.cpp)
-
-
 
 # `target_compile_definitions` adds some preprocessor definitions to our target. In a Projucer
 # project, these might be passed in the 'Preprocessor Definitions' field. JUCE modules also make use
@@ -120,7 +121,18 @@ target_compile_definitions(gemini-ii-modeling
 
 add_compile_definitions (JUCE PROJECT_NAME="${PROJECT_NAME}")
 # Define SharedCode as an INTERFACE library
-add_library(SharedCode INTERFACE)
+add_library(SharedCode INTERFACE
+        ampeg_model/AmpegModel.cpp
+        ampeg_model/AmpegModel.h
+        ampeg_model/ToneStack.cpp
+        ampeg_model/ToneStack.h
+        ampeg_model/Preamp.cpp
+        ampeg_model/Preamp.h
+        source/PluginEditor.cpp
+        source/PluginEditor.h
+        source/PluginProcessor.cpp
+        source/PluginProcessor.h)
+
 # Set compile features for SharedCode
 target_compile_features (SharedCode INTERFACE xx_std_20)
 # Include directories and compile definitions for SharedCode

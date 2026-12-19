@@ -83,54 +83,56 @@ void AudioPluginAudioProcessor::changeProgramName (int index, const juce::String
     juce::ignoreUnused (index, newName);
 }
 
-void AudioPluginAudioProcessor::updatePeakFilter(const ChainSettings & chainSettings)
-{
-    const auto peakCoefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(getSampleRate(),
-    chainSettings.peakFreq, chainSettings.peakQuality, juce::Decibels::decibelsToGain(chainSettings.peakGainInDecibels));
+// void AudioPluginAudioProcessor::updatePeakFilter(const ChainSettings & chainSettings)
+// {
+//     const auto peakCoefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(getSampleRate(),
+//     chainSettings.peakFreq, chainSettings.peakQuality, juce::Decibels::decibelsToGain(chainSettings.peakGainInDecibels));
+//
+//     *leftChain.get<ChainPositions::Peak>().coefficients = *peakCoefficients;
+//     *rightChain.get<ChainPositions::Peak>().coefficients = *peakCoefficients;
+//
+//     updateCoefficients(leftChain.get<ChainPositions::Peak>().coefficients, peakCoefficients);
+//     updateCoefficients(rightChain.get<ChainPositions::Peak>().coefficients, peakCoefficients);
+// }
+//
+//
+// void AudioPluginAudioProcessor::updateCoefficients(Coefficients & old, const Coefficients & replacements)
+// {
+//     *old = *replacements;
+// }
 
-    *leftChain.get<ChainPositions::Peak>().coefficients = *peakCoefficients;
-    *rightChain.get<ChainPositions::Peak>().coefficients = *peakCoefficients;
+// void AudioPluginAudioProcessor::updateLowCutFilters(const ChainSettings& chainSettings)
+// {
+//     auto lowCutCoefficients = juce::dsp::FilterDesign<float>::designIIRHighpassHighOrderButterworthMethod(chainSettings.lowCutFreq, getSampleRate(), 2 * (chainSettings.lowCutSlope + 1));
+//
+//     auto & leftLowCut = leftChain.get<ChainPositions::LowCut>();
+//     updateCutFilter(leftLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
+//
+//     auto & rightLowCut = rightChain.get<ChainPositions::LowCut>();
+//     updateCutFilter(rightLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
+// }
 
-    updateCoefficients(leftChain.get<ChainPositions::Peak>().coefficients, peakCoefficients);
-    updateCoefficients(rightChain.get<ChainPositions::Peak>().coefficients, peakCoefficients);
-}
+// void AudioPluginAudioProcessor::updateHighCutFilters(const ChainSettings& chainSettings)
+// {
+//     auto highCutCoefficients = juce::dsp::FilterDesign<float>::designIIRLowpassHighOrderButterworthMethod(chainSettings.highCutFreq, getSampleRate(), 2 * (chainSettings.highCutSlope + 1));
+//
+//     auto & leftHighCut = leftChain.get<ChainPositions::HighCut>();
+//     updateCutFilter(leftHighCut, highCutCoefficients, chainSettings.highCutSlope);
+//
+//     auto & rightHighCut = rightChain.get<ChainPositions::HighCut>();
+//     updateCutFilter(rightHighCut, highCutCoefficients, chainSettings.highCutSlope);
+// }
 
 
-void AudioPluginAudioProcessor::updateCoefficients(Coefficients & old, const Coefficients & replacements)
-{
-    *old = *replacements;
-}
 
-void AudioPluginAudioProcessor::updateLowCutFilters(const ChainSettings& chainSettings)
-{
-    auto lowCutCoefficients = juce::dsp::FilterDesign<float>::designIIRHighpassHighOrderButterworthMethod(chainSettings.lowCutFreq, getSampleRate(), 2 * (chainSettings.lowCutSlope + 1));
-
-    auto & leftLowCut = leftChain.get<ChainPositions::LowCut>();
-    updateCutFilter(leftLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
-
-    auto & rightLowCut = rightChain.get<ChainPositions::LowCut>();
-    updateCutFilter(rightLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
-}
-
-void AudioPluginAudioProcessor::updateHighCutFilters(const ChainSettings& chainSettings)
-{
-    auto highCutCoefficients = juce::dsp::FilterDesign<float>::designIIRLowpassHighOrderButterworthMethod(chainSettings.highCutFreq, getSampleRate(), 2 * (chainSettings.highCutSlope + 1));
-
-    auto & leftHighCut = leftChain.get<ChainPositions::HighCut>();
-    updateCutFilter(leftHighCut, highCutCoefficients, chainSettings.highCutSlope);
-
-    auto & rightHighCut = rightChain.get<ChainPositions::HighCut>();
-    updateCutFilter(rightHighCut, highCutCoefficients, chainSettings.highCutSlope);
-}
-
-void AudioPluginAudioProcessor::updateFilters()
-{
-    auto chainSettings = getChainSettings(apvts);
-
-    updateLowCutFilters(chainSettings);
-    updatePeakFilter(chainSettings);
-    updateHighCutFilters(chainSettings);
-}
+// void AudioPluginAudioProcessor::updateFilters()
+// {
+//     auto chainSettings = getChainSettings(apvts);
+//
+//     updateLowCutFilters(chainSettings);
+//     updatePeakFilter(chainSettings);
+//     updateHighCutFilters(chainSettings);
+// }
 
 //==============================================================================
 void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -139,7 +141,7 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     // initialisation that you need..
     juce::ignoreUnused (sampleRate, samplesPerBlock);
 
-    juce::dsp::ProcessSpec spec;
+    juce::dsp::ProcessSpec spec{};
 
     spec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
 
@@ -147,29 +149,17 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 
     spec.sampleRate = sampleRate;
 
-    leftChain.prepare(spec);
-    rightChain.prepare(spec);
+    // leftChain.prepare(spec);
+    // rightChain.prepare(spec);
 
-    const auto chainSettings = getChainSettings(apvts);
+    toneStack.prepare(spec);
+    toneStack.updateCoefficients();
 
-    updatePeakFilter(chainSettings);
+    //const auto chainSettings = getChainSettings(apvts);
 
-    // auto lowCutCoefficients = juce::dsp::FilterDesign<float>::designIIRHighpassHighOrderButterworthMethod(chainSettings.lowCutFreq, getSampleRate(), 2 * (chainSettings.lowCutSlope + 1));
+    // updatePeakFilter(chainSettings);
     //
-    // auto & leftLowCut = leftChain.get<ChainPositions::LowCut>();
-    // updateCutFilter(leftLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
-    //
-    // auto & rightLowCut = leftChain.get<ChainPositions::LowCut>();
-    // updateCutFilter(rightLowCut, lowCutCoefficients, chainSettings.lowCutSlope);
-    //
-    // auto highCutCoefficients = juce::dsp::FilterDesign<float>::designIIRLowpassHighOrderButterworthMethod(chainSettings.highCutFreq, sampleRate, 2 * (chainSettings.highCutSlope + 1));
-    //
-    // auto & leftHighCut = leftChain.get<ChainPositions::HighCut>();
-    // updateCutFilter(leftHighCut, highCutCoefficients, chainSettings.highCutSlope);
-    //
-    // auto & rightHighCut = rightChain.get<ChainPositions::HighCut>();
-    // updateCutFilter(rightHighCut, highCutCoefficients, chainSettings.highCutSlope);
-    updateFilters();
+    // updateFilters();
 }
 
 void AudioPluginAudioProcessor::releaseResources()
@@ -213,7 +203,6 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // DBG("L=" << rmsL << " R=" << rmsR);
 
     juce::ScopedNoDenormals noDenormals;
-#if 1
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
@@ -224,45 +213,48 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // when they first compile a plugin, but obviously you don't need to keep
     // this code if your algorithm always overwrites all the output channels.
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
+    {
         buffer.clear (i, 0, buffer.getNumSamples());
 
-    // This is the place where you'd normally do the guts of your plugin's
-    // audio processing...
-    // Make sure to reset the state if your inner loop is processing
-    // the samples and the outer loop is handling the channels.
-    // Alternatively, you can process the samples with the channels
-    // interleaved by keeping the same state.
-    // for (int channel = 0; channel < totalNumInputChannels; ++channel)
-    // {
-    //     auto* channelData = buffer.getWritePointer (channel);
-    //     juce::ignoreUnused (channelData);
-        // ..do something to the data...
+        // This is the place where you'd normally do the guts of your plugin's
+        // audio processing...
+        // Make sure to reset the state if your inner loop is processing
+        // the samples and the outer loop is handling the channels.
+        // Alternatively, you can process the samples with the channels
+        // interleaved by keeping the same state.
+        for (int channel = 0; channel < totalNumInputChannels; ++channel)
+        {
+            auto* channelData = buffer.getWritePointer (channel);
+            float x = channelData[channel];
 
-        juce::dsp::AudioBlock<float> block(buffer);
+            juce::ignoreUnused (channelData);
+            // ..do something to the data...
+            toneStack.processSample(x);
+        }
+        toneStack.updateCoefficients();
+    }
+        // juce::dsp::AudioBlock<float> block(buffer);
 
         //juce::dsp::ProcessContextReplacing<float> context(block);
 
         //auto chainSettings = getChainSettings(apvts);
 
         //updatePeakFilter(chainSettings);
-        updateFilters();
+        //updateFilters();
 
-        auto leftBlock = block.getSingleChannelBlock(0);
-        auto rightBlock = block.getSingleChannelBlock(1);
+        // auto leftBlock = block.getSingleChannelBlock(0);
+        // auto rightBlock = block.getSingleChannelBlock(1);
 
-        auto overdrive = 2;
+        // juce::dsp::ProcessContextReplacing<float> leftContext(leftBlock);
+        // juce::dsp::ProcessContextReplacing<float> rightContext(rightBlock);
 
-        juce::dsp::ProcessContextReplacing<float> leftContext(leftBlock);
-        juce::dsp::ProcessContextReplacing<float> rightContext(rightBlock);
+        // leftChain.process(leftContext);
+        //
+        // rightChain.process(rightContext);
 
-        leftChain.process(leftContext);
-
-        rightChain.process(rightContext);
-    
         // leftChannelFifo.update(buffer);
         // rightChannelFifo.update(buffer);
     //}
-#endif
 }
 
 //==============================================================================
@@ -299,7 +291,7 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
     if (tree.isValid())
     {
         apvts.replaceState(tree);
-        updateFilters();
+        //updateFilters();
     }
 }
 
@@ -314,52 +306,62 @@ juce::AudioProcessorValueTreeState::ParameterLayout AudioPluginAudioProcessor::c
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("LowCut Freq", 1),
-                                                           "LowCut Freq",
-                                                           juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
-                                                           20.f));
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("LowCut Freq", 1),
+    //                                                        "LowCut Freq",
+    //                                                        juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
+    //                                                        20.f));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("HighCut Freq", 1),
+    //                                                        "HighCut Freq",
+    //                                                        juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
+    //                                                        20000.f));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Freq", 1),
+    //                                                        "Peak Freq",
+    //                                                        juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
+    //                                                        750.f));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Gain", 1),
+    //                                                        "Peak Gain",
+    //                                                        juce::NormalisableRange<float>(-24.f, 24.f, 0.5f, 1.f),
+    //                                                        0.0f));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Quality", 1),
+    //                                                        "Peak Quality",
+    //                                                        juce::NormalisableRange<float>(0.1f, 10.f, 0.05f, 1.f),
+    //                                                        1.f));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Volume 1", 1),
+    //                                                        "Volume 1",
+    //                                                        juce::NormalisableRange<float>(0.0f, 10.f, 0.01f, 1.f),
+    //                                                        1.f));
 
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("HighCut Freq", 1),
-                                                           "HighCut Freq",
-                                                           juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
-                                                           20000.f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Treble", 1),
+                                                          "Treble",
+                                                          juce::NormalisableRange<float>(0.0f, 10.f, 0.01f, 1.f),
+                                                          1.f));
 
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Freq", 1),
-                                                           "Peak Freq",
-                                                           juce::NormalisableRange<float>(20.f, 20000.f, 1.f, 0.25f),
-                                                           750.f));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Bass", 1),
+                                                          "Bass",
+                                                          juce::NormalisableRange<float>(0.0f, 10.f, 0.01f, 1.f),
+                                                          1.f));
 
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Gain", 1),
-                                                           "Peak Gain",
-                                                           juce::NormalisableRange<float>(-24.f, 24.f, 0.5f, 1.f),
-                                                           0.0f));
+    // juce::StringArray stringArray;
+    // for( int i = 0; i < 4; ++i )
+    // {
+    //     juce::String str;
+    //     str << (12 + i*12);
+    //     str << " db/Oct";
+    //     stringArray.add(str);
+    // }
 
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Peak Quality", 1),
-                                                           "Peak Quality",
-                                                           juce::NormalisableRange<float>(0.1f, 10.f, 0.05f, 1.f),
-                                                           1.f));
-
-    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("Volume 1", 1),
-                                                           "Volume 1",
-                                                           juce::NormalisableRange<float>(0.0f, 10.f, 0.01f, 1.f),
-                                                           1.f));
-
-    juce::StringArray stringArray;
-    for( int i = 0; i < 4; ++i )
-    {
-        juce::String str;
-        str << (12 + i*12);
-        str << " db/Oct";
-        stringArray.add(str);
-    }
-
-    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("LowCut Slope", 1), "LowCut Slope", stringArray, 0));
-    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("HighCut Slope", 1), "HighCut Slope", stringArray, 0));
-
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("LowCut Bypassed", 1), "LowCut Bypassed", false));
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("Peak Bypassed", 1), "Peak Bypassed", false));
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("HighCut Bypassed", 1), "HighCut Bypassed", false));
-    layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("Analyzer Enabled", 1), "Analyzer Enabled", true));
+    // layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("LowCut Slope", 1), "LowCut Slope", stringArray, 0));
+    // layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("HighCut Slope", 1), "HighCut Slope", stringArray, 0));
+    //
+    // layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("LowCut Bypassed", 1), "LowCut Bypassed", false));
+    // layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("Peak Bypassed", 1), "Peak Bypassed", false));
+    // layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("HighCut Bypassed", 1), "HighCut Bypassed", false));
+    // layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("Analyzer Enabled", 1), "Analyzer Enabled", true));
 
     return layout;
 }
@@ -368,16 +370,18 @@ ChainSettings getChainSettings (juce::AudioProcessorValueTreeState& apvts)
 {
     ChainSettings settings;
 
-    settings.lowCutFreq = apvts.getRawParameterValue("LowCut Freq")->load();
-    settings.highCutFreq = apvts.getRawParameterValue("HighCut Freq")->load();
-    settings.peakFreq = apvts.getRawParameterValue("Peak Freq")->load();
-    settings.peakGainInDecibels = apvts.getRawParameterValue("Peak Gain")->load();
-    settings.peakQuality = apvts.getRawParameterValue("Peak Quality")->load();
-    settings.lowCutSlope = static_cast<Slope>(apvts.getRawParameterValue("LowCut Slope")->load());
-    settings.highCutSlope = static_cast<Slope>(apvts.getRawParameterValue("HighCut Slope")->load());
+    // settings.lowCutFreq = apvts.getRawParameterValue("LowCut Freq")->load();
+    // settings.highCutFreq = apvts.getRawParameterValue("HighCut Freq")->load();
+    // settings.peakFreq = apvts.getRawParameterValue("Peak Freq")->load();
+    // settings.peakGainInDecibels = apvts.getRawParameterValue("Peak Gain")->load();
+    // settings.peakQuality = apvts.getRawParameterValue("Peak Quality")->load();
+    // settings.lowCutSlope = static_cast<Slope>(apvts.getRawParameterValue("LowCut Slope")->load());
+    // settings.highCutSlope = static_cast<Slope>(apvts.getRawParameterValue("HighCut Slope")->load());
+    //
+    // settings.volume = apvts.getRawParameterValue("Volume 1")->load();
 
-    settings.volume = apvts.getRawParameterValue("Volume 1")->load();
-
+    settings.bass = apvts.getRawParameterValue("Bass")->load();
+    settings.treble = apvts.getRawParameterValue("Treble")->load();
 
     return settings;
 }
